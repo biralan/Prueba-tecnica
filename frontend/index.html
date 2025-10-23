@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Prueba tecnica</title>
+  
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f172a'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --bg:#0b0e14;
+      --panel:#0f172a;
+      --muted:#9ca3af;
+      --border:#1f2937;
+      --accent:#6366f1;
+      --accent-2:#22d3ee;
+      --good:#10b981;
+      --bad:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; margin:0; background:var(--bg); color:#e5e7eb}
+    .app{max-width:1200px; margin:0 auto}
+    header{position:sticky; top:0; z-index:50; backdrop-filter:saturate(120%) blur(6px);
+      background:linear-gradient(180deg, rgba(15,23,42,.95), rgba(15,23,42,.75));
+      border-bottom:1px solid var(--border);}
+    .bar{display:flex; align-items:center; gap:10px; padding:12px 16px;}
+    input, select, button{
+      padding:10px 12px; border-radius:10px; border:1px solid var(--border);
+      background:#0b1220; color:#e5e7eb; outline:none;
+    }
+    button{cursor:pointer; transition:.2s transform, .2s opacity}
+    button:hover{transform:translateY(-1px)}
+    .brand{font-weight:700; letter-spacing:.3px}
+    .tag{font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid var(--border); background:#0b1220}
+    .main{padding:16px}
+    .actions{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+    .stats{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0}
+    .stat{
+      background:linear-gradient(180deg, #0b1220, #0e1a33);
+      border:1px solid var(--border); border-radius:14px; padding:12px 14px; min-width:160px;
+    }
+    .stat .n{font-size:24px; font-weight:700}
+    .grid{display:grid; grid-template-columns: repeat(3, 1fr); gap:12px}
+    .col{background:linear-gradient(180deg, #0b1220, #0e1a33); border:1px solid var(--border); border-radius:14px; padding:12px; min-height:280px}
+    .col h2{font-size:14px; letter-spacing:.4px; display:flex; align-items:center; justify-content:space-between; margin:0 0 8px 0}
+    .lane{min-height:180px}
+    .card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:8px; box-shadow:0 2px 10px rgba(0,0,0,.2)}
+    .title{font-weight:600}
+    .muted{color:var(--muted); font-size:12px}
+    .row{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+    .pill{font-size:11px; padding:4px 8px; border-radius:999px; border:1px solid var(--border); background:#0b1220}
+    .drop{border:1px dashed transparent; border-radius:12px; transition: .15s border-color, .15s background}
+    .drop.dragover{border-color: var(--accent); background: rgba(99,102,241,.08)}
+    .toast{position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:100}
+    .toast .t{background:#0b1220; border:1px solid var(--border); padding:10px 12px; border-radius:12px}
+    .ok{border-color:#134e4a}
+    .err{border-color:#4c1d1d}
+    @media (max-width: 900px){
+      .grid{grid-template-columns: 1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="bar">
+      <div class="brand">Prueba tecnica <span class="tag">Pro</span></div>
+      <input id="email" placeholder="email" />
+      <input id="password" placeholder="password" type="password"/>
+      <button onclick="register()">Registrar</button>
+      <button onclick="login()">Login</button>
+      <span id="me" class="tag"></span>
+      <span style="flex:1"></span>
+      <input id="q" placeholder="Buscar tareas..." oninput="render()"/>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="actions">
+      <input id="title" placeholder="Título de la tarea" style="flex:1"/>
+      <input id="description" placeholder="Descripción (opcional)" style="flex:2"/>
+      <select id="priority">
+        <option value="alta">Alta</option>
+        <option value="media" selected>Media</option>
+        <option value="baja">Baja</option>
+      </select>
+      <button onclick="createTask()">Crear</button>
+      <button onclick="load()">Recargar</button>
+      <span class="tag">API: <code id="apiLabel"></code></span>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><div class="muted">Por hacer</div><div class="n" id="c_todo">0</div></div>
+      <div class="stat"><div class="muted">En progreso</div><div class="n" id="c_in_progress">0</div></div>
+      <div class="stat"><div class="muted">Completadas</div><div class="n" id="c_done">0</div></div>
+    </section>
+
+    <div class="grid">
+      <div class="col">
+        <h2>Por hacer <span class="pill" id="p_todo">0</span></h2>
+        <div id="todo" class="lane drop" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'todo')"></div>
+      </div>
+      <div class="col">
+        <h2>En progreso <span class="pill" id="p_in_progress">0</span></h2>
+        <div id="in_progress" class="lane drop" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'in_progress')"></div>
+      </div>
+      <div class="col">
+        <h2>Completadas <span class="pill" id="p_done">0</span></h2>
+        <div id="done" class="lane drop" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'done')"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const API = 'http://localhost:4000/api';
+  let token = localStorage.getItem('token') || '';
+  let tasks = [];
+  let draggingId = null;
+
+  function setToken(t){
+    token = t; localStorage.setItem('token', t);
+  }
+
+  function toast(msg, ok){
+    var box = document.createElement('div');
+    box.className = 't ' + (ok ? 'ok' : 'err');
+    box.textContent = msg;
+    var host = document.getElementById('toast');
+    host.appendChild(box);
+    setTimeout(function(){ if(box && box.parentNode){ box.parentNode.removeChild(box); } }, 2500);
+  }
+
+  async function register(){
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value.trim();
+    if(!email || !password){ toast('Falta email o password', false); return; }
+    var r = await fetch(API+'/auth/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email,password})});
+    var data = await r.json();
+    if(!r.ok){ toast(data.error||'error', false); return; }
+    toast('Usuario creado, inicia sesión.', true);
+  }
+
+  async function login(){
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value.trim();
+    if(!email || !password){ toast('Falta email o password', false); return; }
+    var r = await fetch(API+'/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email,password})});
+    var data = await r.json();
+    if(!r.ok){ toast(data.error||'error', false); return; }
+    setToken(data.accessToken);
+    var meR = await fetch(API+'/me',{headers:{Authorization:'Bearer '+token}});
+    var me = await meR.json();
+    var meEl = document.getElementById('me');
+    if(meEl) meEl.textContent = me.email;
+    await load();
+    toast('Sesión iniciada', true);
+  }
+
+  async function createTask(){
+    var title = document.getElementById('title').value.trim();
+    if(!title){ toast('Título requerido', false); return; }
+    var description = document.getElementById('description').value.trim();
+    var priority = document.getElementById('priority').value;
+    var r = await fetch(API+'/tasks', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({title, description, priority})});
+    var data = await r.json();
+    if(!r.ok){ toast(data.error||'error', false); return; }
+    document.getElementById('title').value=''; document.getElementById('description').value='';
+    await load();
+    toast('Tarea creada', true);
+  }
+
+  async function load(){
+    if(!token){ return; }
+    var r = await fetch(API+'/tasks', {headers:{Authorization:'Bearer '+token}});
+    tasks = await r.json();
+    render();
+  }
+
+  function render(){
+    var q = (document.getElementById('q').value || '').toLowerCase();
+    var lanes = {todo:[], in_progress:[], done:[]};
+    for(var i=0;i<tasks.length;i++){
+      var it = tasks[i];
+      var title = (it.title||'').toLowerCase();
+      var desc = (it.description||'').toLowerCase();
+      if(q && title.indexOf(q)===-1 && desc.indexOf(q)===-1){ continue; }
+      if(!lanes[it.status]){ lanes[it.status]=[]; }
+      lanes[it.status].push(it);
+    }
+    ['todo','in_progress','done'].forEach(function(s){
+      var host = document.getElementById(s);
+      if(host){ host.innerHTML=''; }
+      var arr = lanes[s] || [];
+      for(var j=0;j<arr.length;j++){
+        host.appendChild(card(arr[j]));
+      }
+      var p = document.getElementById('p_'+s);
+      var c = document.getElementById('c_'+s);
+      if(p) p.textContent = String(arr.length);
+      if(c) c.textContent = String(arr.length);
+    });
+  }
+
+
+  window.register = register;
+  window.login = login;
+  window.createTask = createTask;
+  window.load = load;
+  window.onDragOver = onDragOver;
+  window.onDrop = onDrop;
+  window.onDragLeave = onDragLeave;
+  window.quickMove = quickMove;
+  window.updateStatus = updateStatus;
+  window.delTask = delTask;
+  
+
+  document.addEventListener('DOMContentLoaded', function(){
+    var label = document.getElementById('apiLabel');
+    if(label) label.textContent = API;
+
+    if(token){
+      fetch(API+'/me',{headers:{Authorization:'Bearer '+token}}).then(function(r){ return r.json(); }).then(function(me){
+        if(me && me.email){
+          var meEl = document.getElementById('me');
+          if(meEl) meEl.textContent = me.email;
+          load();
+        }
+      }).catch(function(){});
+    }
+  });
+})();
+</script>
+</body>
+</html>
